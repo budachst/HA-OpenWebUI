@@ -1,0 +1,10 @@
+{
+  "domain": "openwebui",
+  "name": "OpenWebUI",
+  "version": "1.1.0",
+  "documentation": "https://github.com/yourusername/ha-owui-extension/blob/main/README.md",
+  "issue_tracker": "https://github.com/yourusername/ha-owui-extension/issues",
+  "codeowners": ["@yourusername"],
+  "requirements": [],
+  "iot_class": "local_push"
+}
