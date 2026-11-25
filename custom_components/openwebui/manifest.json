@@ -1,0 +1,12 @@
+{
+  "domain": "openwebui",
+  "name": "OpenWebUI Voice Assistant",
+  "version": "0.1.0",
+  "config_flow": true,
+  "documentation": "https://github.com/yourusername/ha-openwebui",
+  "issue_tracker": "https://github.com/yourusername/ha-openwebui/issues",
+  "dependencies": [],
+  "codeowners": ["@yourusername"],
+  "requirements": ["requests>=2.25.0"],
+  "iot_class": "local_polling"
+}
