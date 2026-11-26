@@ -240,13 +240,41 @@ def test_format_tool_skips_unconvertible(monkeypatch) -> None:
         async def async_call(self, hass, tool_input, llm_context):
             return {}
 
-    monkeypatch.setattr(conv, "convert", lambda *a, **kw: _Unsupported())
+    monkeypatch.setattr(conv, "_schema_to_json", lambda *a, **kw: _Unsupported())
     assert conv._format_tool(FakeTool(), None) is None
 
     monkeypatch.setattr(
-        conv, "convert",
+        conv, "_schema_to_json",
         lambda *a, **kw: {"type": "object", "properties": {"a": _Unsupported()}},
     )
     assert conv._format_tool(FakeTool(), None)["function"]["parameters"] == {
         "type": "object", "properties": {}
     }
+
+
+def test_format_tool_probatio() -> None:
+    """Home Assistant >= 2026.11 tools (probatio schemas) are converted."""
+    import probatio
+
+    from custom_components.openwebui import conversation as conv
+
+    class ProbatioTool(llm.Tool):
+        name = "intent__HassTurnOn"
+        description = "Turns on a device"
+        parameters = probatio.Schema(
+            {probatio.Optional("name"): str, probatio.Optional("area"): str}
+        )
+
+        async def async_call(self, hass, tool_input, llm_context):
+            return {}
+
+    class EmptyTool(ProbatioTool):
+        name = "llm__GetDateTime"
+        parameters = probatio.Schema({})
+
+    spec = conv._format_tool(ProbatioTool(), None)
+    assert spec["function"]["name"] == "intent__HassTurnOn"
+    assert spec["function"]["parameters"]["properties"] == {
+        "name": {"type": "string"}, "area": {"type": "string"}
+    }
+    assert conv._format_tool(EmptyTool(), None)["function"]["parameters"]["type"] == "object"

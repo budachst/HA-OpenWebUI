@@ -7,8 +7,14 @@ import json
 import logging
 from typing import Any, Literal
 
-import voluptuous_openapi
-from voluptuous_openapi import convert
+try:  # Home Assistant >= 2026.11 describes tool parameters with probatio
+    import probatio
+except ImportError:  # pragma: no cover - older Home Assistant
+    probatio = None
+try:  # Home Assistant < 2026.11 uses voluptuous
+    import voluptuous_openapi
+except ImportError:  # pragma: no cover
+    voluptuous_openapi = None
 
 from homeassistant.components import conversation
 from homeassistant.const import CONF_LLM_HASS_API, CONF_URL, MATCH_ALL
@@ -55,6 +61,17 @@ def device_info(entry: OpenWebUIConfigEntry) -> DeviceInfo:
 _UNSUPPORTED = getattr(voluptuous_openapi, "UNSUPPORTED", None)
 
 
+def _schema_to_json(schema: Any, custom_serializer: Callable[[Any], Any] | None) -> Any:
+    """Convert a tool parameter schema (probatio or voluptuous) to JSON schema."""
+    if probatio is not None and isinstance(schema, probatio.Schema):
+        return probatio.to_openapi(
+            schema, custom_serializer=custom_serializer, openapi_version="3.1.0"
+        )
+    if voluptuous_openapi is not None:
+        return voluptuous_openapi.convert(schema, custom_serializer=custom_serializer)
+    raise ValueError(f"no converter for schema type {type(schema).__name__}")
+
+
 def _is_unsupported(value: Any) -> bool:
     """Return True for voluptuous_openapi's marker for schemas it cannot convert."""
     return (_UNSUPPORTED is not None and value is _UNSUPPORTED) or type(
@@ -87,7 +104,7 @@ def _format_tool(
     """
     try:
         parameters = _clean_schema(
-            convert(tool.parameters, custom_serializer=custom_serializer)
+            _schema_to_json(tool.parameters, custom_serializer)
         )
         if not isinstance(parameters, dict):
             raise ValueError("parameters are not an object schema")
@@ -101,13 +118,20 @@ def _format_tool(
     return {"type": "function", "function": spec}
 
 
+def _tool_result(content: conversation.ToolResultContent) -> Any:
+    """Return the tool result in a version independent way."""
+    if (result := getattr(content, "result", None)) is not None:  # HA >= 2026.11
+        return {"data": result.data, "error": result.error}
+    return content.tool_result
+
+
 def _convert_content(content: conversation.Content) -> dict[str, Any]:
     """Convert chat log content to an OpenAI chat message."""
     if isinstance(content, conversation.ToolResultContent):
         return {
             "role": "tool",
             "tool_call_id": content.tool_call_id,
-            "content": json_dumps(content.tool_result),
+            "content": json_dumps(_tool_result(content)),
         }
     if isinstance(content, conversation.AssistantContent):
         message: dict[str, Any] = {"role": "assistant", "content": content.content or ""}
