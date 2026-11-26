@@ -205,3 +205,48 @@ async def test_no_tools_without_llm_api(hass: HomeAssistant, aioclient_mock) -> 
         agent_id="conversation.openwebui_http_192_168_1_10_3000",
     )
     assert "tools" not in aioclient_mock.mock_calls[-1][2]
+
+
+def test_clean_schema_removes_unsupported() -> None:
+    """Unconvertible parts are dropped, required keys follow the properties."""
+    from custom_components.openwebui import conversation as conv
+
+    unsupported = conv._UNSUPPORTED or object()
+    schema = {
+        "type": "object",
+        "properties": {"name": {"type": "string"}, "weird": unsupported},
+        "required": ["name", "weird"],
+        "anyOf": [{"type": "string"}, unsupported],
+    }
+    assert conv._clean_schema(schema) == {
+        "type": "object",
+        "properties": {"name": {"type": "string"}},
+        "required": ["name"],
+        "anyOf": [{"type": "string"}],
+    }
+
+
+def test_format_tool_skips_unconvertible(monkeypatch) -> None:
+    """A tool whose whole schema cannot be converted is skipped instead of breaking the request."""
+    from custom_components.openwebui import conversation as conv
+
+    class _Unsupported:  # same class name as in newer voluptuous_openapi
+        pass
+
+    class FakeTool(llm.Tool):
+        name = "Weird"
+        description = "x"
+
+        async def async_call(self, hass, tool_input, llm_context):
+            return {}
+
+    monkeypatch.setattr(conv, "convert", lambda *a, **kw: _Unsupported())
+    assert conv._format_tool(FakeTool(), None) is None
+
+    monkeypatch.setattr(
+        conv, "convert",
+        lambda *a, **kw: {"type": "object", "properties": {"a": _Unsupported()}},
+    )
+    assert conv._format_tool(FakeTool(), None)["function"]["parameters"] == {
+        "type": "object", "properties": {}
+    }

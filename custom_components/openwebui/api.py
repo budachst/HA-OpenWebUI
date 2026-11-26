@@ -80,6 +80,9 @@ class OpenWebUIClient:
                     raise CannotConnect(
                         f"Unexpected non-JSON response (content type {resp.content_type})"
                     ) from err
+        except TypeError as err:
+            # Payload could not be serialized to JSON.
+            raise OpenWebUIError(f"Request could not be encoded: {err}") from err
         except aiohttp.ClientSSLError as err:
             raise SSLError(str(err)) from err
         except TimeoutError as err:

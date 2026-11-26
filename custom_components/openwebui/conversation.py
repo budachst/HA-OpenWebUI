@@ -7,6 +7,7 @@ import json
 import logging
 from typing import Any, Literal
 
+import voluptuous_openapi
 from voluptuous_openapi import convert
 
 from homeassistant.components import conversation
@@ -51,14 +52,50 @@ def device_info(entry: OpenWebUIConfigEntry) -> DeviceInfo:
     )
 
 
+_UNSUPPORTED = getattr(voluptuous_openapi, "UNSUPPORTED", None)
+
+
+def _is_unsupported(value: Any) -> bool:
+    """Return True for voluptuous_openapi's marker for schemas it cannot convert."""
+    return (_UNSUPPORTED is not None and value is _UNSUPPORTED) or type(
+        value
+    ).__name__ == "_Unsupported"
+
+
+def _clean_schema(value: Any) -> Any:
+    """Recursively drop parts of a converted schema that could not be converted."""
+    if isinstance(value, dict):
+        cleaned = {k: _clean_schema(v) for k, v in value.items() if not _is_unsupported(v)}
+        if isinstance(cleaned.get("properties"), dict) and isinstance(
+            cleaned.get("required"), list
+        ):
+            cleaned["required"] = [
+                r for r in cleaned["required"] if r in cleaned["properties"]
+            ]
+        return cleaned
+    if isinstance(value, (list, tuple)):
+        return [_clean_schema(v) for v in value if not _is_unsupported(v)]
+    return value
+
+
 def _format_tool(
     tool: llm.Tool, custom_serializer: Callable[[Any], Any] | None
-) -> dict[str, Any]:
-    """Convert a Home Assistant LLM tool to the OpenAI tool format."""
-    spec: dict[str, Any] = {
-        "name": tool.name,
-        "parameters": convert(tool.parameters, custom_serializer=custom_serializer),
-    }
+) -> dict[str, Any] | None:
+    """Convert a Home Assistant LLM tool to the OpenAI tool format.
+
+    Returns None if the tool's parameters cannot be described as JSON schema.
+    """
+    try:
+        parameters = _clean_schema(
+            convert(tool.parameters, custom_serializer=custom_serializer)
+        )
+        if not isinstance(parameters, dict):
+            raise ValueError("parameters are not an object schema")
+        json_dumps(parameters)  # make sure the request can be serialized
+    except (TypeError, ValueError) as err:
+        _LOGGER.warning("Skipping tool %s, its parameters are not supported: %s", tool.name, err)
+        return None
+    spec: dict[str, Any] = {"name": tool.name, "parameters": parameters}
     if tool.description:
         spec["description"] = tool.description
     return {"type": "function", "function": spec}
@@ -153,13 +190,21 @@ class OpenWebUIConversationEntity(conversation.ConversationEntity):
         tools: list[dict[str, Any]] | None = None
         if chat_log.llm_api:
             tools = [
-                _format_tool(tool, chat_log.llm_api.custom_serializer)
+                spec
                 for tool in chat_log.llm_api.tools
+                if (spec := _format_tool(tool, chat_log.llm_api.custom_serializer))
             ]
 
         client = self.entry.runtime_data
         for _ in range(MAX_TOOL_ITERATIONS):
             messages = _trim_history([_convert_content(c) for c in chat_log.content])
+            _LOGGER.debug(
+                "Sending %d messages (%d chars) and %d tools (%d chars) to OpenWebUI",
+                len(messages),
+                sum(len(m.get("content") or "") for m in messages),
+                len(tools or ()),
+                len(json_dumps(tools)) if tools else 0,
+            )
             try:
                 message = await client.async_chat(
                     model=options.get(CONF_MODEL, ""),
