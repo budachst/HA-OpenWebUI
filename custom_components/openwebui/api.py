@@ -99,23 +99,32 @@ class OpenWebUIClient:
         return [m for m in models if isinstance(m, dict) and m.get("id")]
 
     async def async_chat(
-        self, model: str, messages: list[dict[str, str]], temperature: float
-    ) -> str:
-        """Send a chat completion request and return the answer text."""
+        self,
+        model: str,
+        messages: list[dict[str, Any]],
+        temperature: float,
+        tools: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """Send a chat completion request and return the assistant message.
+
+        The returned dict has the OpenAI format: ``content`` (str, may be empty)
+        and optionally ``tool_calls``.
+        """
+        payload: dict[str, Any] = {
+            "model": model,
+            "messages": messages,
+            "temperature": temperature,
+            "stream": False,
+        }
+        if tools:
+            payload["tools"] = tools
         data = await self._request(
-            "POST",
-            "/api/chat/completions",
-            timeout=TIMEOUT_CHAT,
-            json={
-                "model": model,
-                "messages": messages,
-                "temperature": temperature,
-                "stream": False,
-            },
+            "POST", "/api/chat/completions", timeout=TIMEOUT_CHAT, json=payload
         )
         try:
-            content = data["choices"][0]["message"]["content"] or ""
+            message = dict(data["choices"][0]["message"])
         except (KeyError, IndexError, TypeError) as err:
             raise CannotConnect(f"Unexpected response format: {str(data)[:200]}") from err
         # Reasoning models may include their thoughts; they must not be read aloud.
-        return _THINK_RE.sub("", content).strip()
+        message["content"] = _THINK_RE.sub("", message.get("content") or "").strip()
+        return message

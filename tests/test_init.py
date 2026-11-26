@@ -4,7 +4,11 @@ from homeassistant import config_entries
 from homeassistant.components import conversation
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
+from homeassistant.helpers import llm
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
+from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMockResponse
 
 from custom_components.openwebui.const import DOMAIN
 
@@ -13,13 +17,13 @@ WAN = "https://chat.example.com/owui"
 MODELS = {"data": [{"id": "llama3.1:8b", "name": "Llama 3.1"}]}
 
 
-def _entry(url=LAN, verify_ssl=True):
+def _entry(url=LAN, verify_ssl=True, **options):
     return MockConfigEntry(
         domain=DOMAIN,
         version=2,
         title=f"OpenWebUI ({url})",
         data={"url": url, "api_key": "sk-test", "verify_ssl": verify_ssl},
-        options={"model": "llama3.1:8b", "temperature": 0.5, "prompt": "Sei kurz."},
+        options={"model": "llama3.1:8b", "temperature": 0.5, "prompt": "Sei kurz.", **options},
     )
 
 
@@ -128,3 +132,76 @@ async def test_migrate_v1(hass: HomeAssistant, aioclient_mock) -> None:
     assert entry.version == 2
     assert entry.data["url"] == "https://owui.local:8080"
     assert entry.options["model"] == "m"
+
+
+async def test_control_home_assistant(hass: HomeAssistant, aioclient_mock) -> None:
+    """With the Assist API enabled the model gets tools and can switch a light."""
+    assert await async_setup_component(hass, "intent", {})
+    hass.states.async_set("light.wohnzimmer", "off", {"friendly_name": "Wohnzimmer Licht"})
+    async_expose_entity(hass, "conversation", "light.wohnzimmer", True)
+    turn_on = async_mock_service(hass, "light", "turn_on")
+
+    entry = _entry(LAN, llm_hass_api=[llm.LLM_API_ASSIST])
+    entry.add_to_hass(hass)
+    aioclient_mock.get(f"{LAN}/health", json={"status": True})
+
+    requests = []
+
+    async def chat(method, url, data):
+        requests.append(data)
+        if len(requests) == 1:
+            message = {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [{
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {"name": "HassTurnOn", "arguments": '{"name": "Wohnzimmer Licht", "area": ""}'},
+                }],
+            }
+        else:
+            message = {"role": "assistant", "content": "Das Licht im Wohnzimmer ist an."}
+        return AiohttpClientMockResponse(method, url, json={"choices": [{"message": message}]})
+
+    aioclient_mock.post(f"{LAN}/api/chat/completions", side_effect=chat)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    result = await conversation.async_converse(
+        hass, "Mach das Licht im Wohnzimmer an", None, Context(), language="de",
+        agent_id="conversation.openwebui_http_192_168_1_10_3000",
+    )
+    assert result.response.speech["plain"]["speech"] == "Das Licht im Wohnzimmer ist an."
+
+    first, second = requests
+    tool_names = {t["function"]["name"] for t in first["tools"]}
+    assert {"HassTurnOn", "HassTurnOff"} <= tool_names
+    assert first["messages"][0]["role"] == "system"
+    assert "Sei kurz." in first["messages"][0]["content"]
+    # Exposed entities are known to the model (static prompt or live-context tool).
+    assert "Wohnzimmer Licht" in first["messages"][0]["content"] or "GetLiveContext" in tool_names
+
+    assert len(turn_on) == 1
+    assert turn_on[0].data["entity_id"] == ["light.wohnzimmer"]
+    # Second round trip contains the tool call and its result.
+    assert [m["role"] for m in second["messages"]][-3:] == ["user", "assistant", "tool"]
+    assert second["messages"][-2]["tool_calls"][0]["id"] == "call_1"
+    assert second["messages"][-1]["tool_call_id"] == "call_1"
+
+
+async def test_no_tools_without_llm_api(hass: HomeAssistant, aioclient_mock) -> None:
+    """Without the option no tools are sent."""
+    entry = _entry(LAN)
+    entry.add_to_hass(hass)
+    aioclient_mock.get(f"{LAN}/health", json={"status": True})
+    aioclient_mock.post(
+        f"{LAN}/api/chat/completions",
+        json={"choices": [{"message": {"content": "Ich habe kein Tool."}}]},
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await conversation.async_converse(
+        hass, "Hi", None, Context(), language="de",
+        agent_id="conversation.openwebui_http_192_168_1_10_3000",
+    )
+    assert "tools" not in aioclient_mock.mock_calls[-1][2]

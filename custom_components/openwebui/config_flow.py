@@ -8,8 +8,9 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
-from homeassistant.const import CONF_API_KEY, CONF_URL, CONF_VERIFY_SSL
-from homeassistant.core import callback
+from homeassistant.const import CONF_API_KEY, CONF_LLM_HASS_API, CONF_URL, CONF_VERIFY_SSL
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import llm
 from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
@@ -54,7 +55,9 @@ def _connection_schema(defaults: dict[str, Any]) -> vol.Schema:
     )
 
 
-def _options_schema(models: list[dict[str, Any]], defaults: dict[str, Any]) -> vol.Schema:
+def _options_schema(
+    hass: HomeAssistant, models: list[dict[str, Any]], defaults: dict[str, Any]
+) -> vol.Schema:
     if models:
         model_selector: Any = SelectSelector(
             SelectSelectorConfig(
@@ -69,6 +72,10 @@ def _options_schema(models: list[dict[str, Any]], defaults: dict[str, Any]) -> v
         )
     else:
         model_selector = TextSelector()
+    apis = {api.id: api.name for api in llm.async_get_apis(hass)}
+    llm_apis = defaults.get(CONF_LLM_HASS_API, [])
+    if isinstance(llm_apis, str):
+        llm_apis = [llm_apis]
     model_default = defaults.get(CONF_MODEL) or (models[0]["id"] if models else "")
     return vol.Schema(
         {
@@ -82,6 +89,18 @@ def _options_schema(models: list[dict[str, Any]], defaults: dict[str, Any]) -> v
             vol.Optional(
                 CONF_PROMPT, default=defaults.get(CONF_PROMPT, DEFAULT_PROMPT)
             ): TextSelector(TextSelectorConfig(multiline=True)),
+            vol.Optional(
+                CONF_LLM_HASS_API,
+                description={"suggested_value": [a for a in llm_apis if a in apis]},
+            ): SelectSelector(
+                SelectSelectorConfig(
+                    options=[
+                        SelectOptionDict(value=api_id, label=name)
+                        for api_id, name in apis.items()
+                    ],
+                    multiple=True,
+                )
+            ),
         }
     )
 
@@ -155,7 +174,9 @@ class OpenWebUIConfigFlow(ConfigFlow, domain=DOMAIN):
                 options=user_input,
             )
         return self.async_show_form(
-            step_id="model", data_schema=_options_schema(self._models, {})
+            step_id="model", data_schema=_options_schema(
+                self.hass, self._models, {CONF_LLM_HASS_API: [llm.LLM_API_ASSIST]}
+            ),
         )
 
     async def async_step_reconfigure(
@@ -195,5 +216,7 @@ class OpenWebUIOptionsFlow(OptionsFlow):
 
         return self.async_show_form(
             step_id="init",
-            data_schema=_options_schema(models, dict(self.config_entry.options)),
+            data_schema=_options_schema(
+                self.hass, models, dict(self.config_entry.options)
+            ),
         )

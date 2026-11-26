@@ -20,11 +20,13 @@
         "data": {
           "model": "Model",
           "temperature": "Temperature",
-          "prompt": "System prompt"
+          "prompt": "System prompt",
+          "llm_hass_api": "Control Home Assistant"
         },
         "data_description": {
           "model": "Model or OpenWebUI workspace model to answer requests.",
-          "prompt": "Instructions sent to the model at the start of every conversation."
+          "prompt": "Instructions sent to the model at the start of every conversation.",
+          "llm_hass_api": "Lets the model see the entities exposed to Assist and control them. The model must support tool calling."
         }
       },
       "reconfigure": {
@@ -60,11 +62,13 @@
         "data": {
           "model": "Model",
           "temperature": "Temperature",
-          "prompt": "System prompt"
+          "prompt": "System prompt",
+          "llm_hass_api": "Control Home Assistant"
         },
         "data_description": {
           "model": "Model or OpenWebUI workspace model to answer requests.",
-          "prompt": "Instructions sent to the model at the start of every conversation."
+          "prompt": "Instructions sent to the model at the start of every conversation.",
+          "llm_hass_api": "Lets the model see the entities exposed to Assist and control them. The model must support tool calling."
         }
       }
     }

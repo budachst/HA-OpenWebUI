@@ -20,11 +20,13 @@
         "data": {
           "model": "Modell",
           "temperature": "Temperatur",
-          "prompt": "System-Prompt"
+          "prompt": "System-Prompt",
+          "llm_hass_api": "Home Assistant steuern"
         },
         "data_description": {
           "model": "Modell bzw. OpenWebUI-Workspace-Modell, das die Anfragen beantwortet.",
-          "prompt": "Anweisungen, die zu Beginn jeder Unterhaltung an das Modell gehen."
+          "prompt": "Anweisungen, die zu Beginn jeder Unterhaltung an das Modell gehen.",
+          "llm_hass_api": "Das Modell sieht die für Assist freigegebenen Entitäten und kann sie steuern. Das Modell muss Tool-Calling unterstützen."
         }
       },
       "reconfigure": {
@@ -60,11 +62,13 @@
         "data": {
           "model": "Modell",
           "temperature": "Temperatur",
-          "prompt": "System-Prompt"
+          "prompt": "System-Prompt",
+          "llm_hass_api": "Home Assistant steuern"
         },
         "data_description": {
           "model": "Modell bzw. OpenWebUI-Workspace-Modell, das die Anfragen beantwortet.",
-          "prompt": "Anweisungen, die zu Beginn jeder Unterhaltung an das Modell gehen."
+          "prompt": "Anweisungen, die zu Beginn jeder Unterhaltung an das Modell gehen.",
+          "llm_hass_api": "Das Modell sieht die für Assist freigegebenen Entitäten und kann sie steuern. Das Modell muss Tool-Calling unterstützen."
         }
       }
     }

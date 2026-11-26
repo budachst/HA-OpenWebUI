@@ -17,6 +17,8 @@ DEFAULT_PROMPT = (
 TIMEOUT_DEFAULT = 15
 TIMEOUT_CHAT = 120
 
-# Limits for the in-memory conversation history.
-MAX_CONVERSATIONS = 50
-MAX_HISTORY_MESSAGES = 20
+# Number of previous user turns sent to the model (system prompt is always kept).
+MAX_HISTORY_TURNS = 10
+
+# Max model round trips per request when the model calls Home Assistant tools.
+MAX_TOOL_ITERATIONS = 10

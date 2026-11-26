@@ -1,7 +1,7 @@
 {
   "domain": "openwebui",
   "name": "OpenWebUI",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "codeowners": [],
   "config_flow": true,
   "dependencies": ["conversation"],

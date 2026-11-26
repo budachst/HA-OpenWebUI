@@ -21,7 +21,8 @@ Configuration is UI-only; remove any `openwebui:` entry from `configuration.yaml
 | API key | Open WebUI → Settings → Account → API keys. |
 | Verify SSL certificate | Keep enabled for public hosts. Disable only for LAN hosts with a self-signed certificate. |
 
-**Step 2 – Model**: model (loaded from the instance), temperature and system prompt.
+**Step 2 – Model**: model (loaded from the instance), temperature, system prompt and
+**Control Home Assistant** (see below).
 These can be changed later via **Configure**; URL and API key via **Reconfigure**.
 
 ### Open WebUI on the internet
@@ -38,6 +39,21 @@ These can be changed later via **Configure**; URL and API key via **Reconfigure*
 *Conversation agent*, plus speech-to-text and text-to-speech engines of your choice.
 Enable **Prefer handling commands locally** so device commands ("turn on the kitchen light")
 are handled by Home Assistant and everything else goes to Open WebUI.
+
+## Controlling Home Assistant
+
+With **Control Home Assistant** set to *Assist*, every request sends the entities exposed to
+Assist (with areas and states) and Home Assistant's tools (turn on/off, set brightness, get state, …)
+to the model as OpenAI `tools`. Tool calls returned by the model are executed by Home Assistant and
+the results are sent back until the model answers.
+
+- Choose which entities the model may see and control under
+  **Settings → Voice assistants → Expose**.
+- The model behind Open WebUI must support tool calling (e.g. Llama 3.1+, Qwen 2.5+, GPT-4o).
+  Small models may call tools unreliably.
+- Do not attach Home Assistant tools to the model inside Open WebUI as well; Home Assistant
+  provides them.
+- Existing installations: enable the option via **Configure**.
 
 ## Entities
 
