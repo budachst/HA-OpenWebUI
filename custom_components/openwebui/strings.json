@@ -1,0 +1,79 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to OpenWebUI",
+        "description": "OpenWebUI can run in your local network or on the internet.",
+        "data": {
+          "url": "URL",
+          "api_key": "API key",
+          "verify_ssl": "Verify SSL certificate"
+        },
+        "data_description": {
+          "url": "Base URL of your OpenWebUI instance, including protocol. Local network: e.g. http://192.168.1.10:3000. Internet: e.g. https://chat.example.com (port only if not 443; a path prefix such as https://example.com/openwebui is allowed).",
+          "api_key": "Create it in OpenWebUI under Settings → Account → API keys.",
+          "verify_ssl": "Leave enabled for public HTTPS hosts. Disable only for local hosts with a self-signed certificate."
+        }
+      },
+      "model": {
+        "title": "Model settings",
+        "data": {
+          "model": "Model",
+          "temperature": "Temperature",
+          "prompt": "System prompt"
+        },
+        "data_description": {
+          "model": "Model or OpenWebUI workspace model to answer requests.",
+          "prompt": "Instructions sent to the model at the start of every conversation."
+        }
+      },
+      "reconfigure": {
+        "title": "Change connection",
+        "data": {
+          "url": "URL",
+          "api_key": "API key",
+          "verify_ssl": "Verify SSL certificate"
+        },
+        "data_description": {
+          "url": "Base URL of your OpenWebUI instance, including protocol. Local network: e.g. http://192.168.1.10:3000. Internet: e.g. https://chat.example.com (port only if not 443; a path prefix such as https://example.com/openwebui is allowed).",
+          "api_key": "Create it in OpenWebUI under Settings → Account → API keys.",
+          "verify_ssl": "Leave enabled for public HTTPS hosts. Disable only for local hosts with a self-signed certificate."
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Invalid URL. It must start with http:// or https://.",
+      "cannot_connect": "Cannot connect. Check URL, port, firewall/reverse proxy and that the host is reachable from Home Assistant.",
+      "invalid_auth": "API key rejected.",
+      "ssl_error": "SSL certificate could not be verified. Use a valid certificate or disable verification.",
+      "unknown": "Unexpected error, see log."
+    },
+    "abort": {
+      "already_configured": "This OpenWebUI instance is already configured.",
+      "reconfigure_successful": "Connection updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Model settings",
+        "data": {
+          "model": "Model",
+          "temperature": "Temperature",
+          "prompt": "System prompt"
+        },
+        "data_description": {
+          "model": "Model or OpenWebUI workspace model to answer requests.",
+          "prompt": "Instructions sent to the model at the start of every conversation."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "connectivity": {
+        "name": "Connectivity"
+      }
+    }
+  }
+}

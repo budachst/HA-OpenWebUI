@@ -1,0 +1,130 @@
+"""Tests for the OpenWebUI integration (config flow, conversation, migration)."""
+
+from homeassistant import config_entries
+from homeassistant.components import conversation
+from homeassistant.core import Context, HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.openwebui.const import DOMAIN
+
+LAN = "http://192.168.1.10:3000"
+WAN = "https://chat.example.com/owui"
+MODELS = {"data": [{"id": "llama3.1:8b", "name": "Llama 3.1"}]}
+
+
+def _entry(url=LAN, verify_ssl=True):
+    return MockConfigEntry(
+        domain=DOMAIN,
+        version=2,
+        title=f"OpenWebUI ({url})",
+        data={"url": url, "api_key": "sk-test", "verify_ssl": verify_ssl},
+        options={"model": "llama3.1:8b", "temperature": 0.5, "prompt": "Sei kurz."},
+    )
+
+
+async def test_flow_internet_host(hass: HomeAssistant, aioclient_mock) -> None:
+    """URL with https, path prefix and trailing slash is normalized and accepted."""
+    aioclient_mock.get(f"{WAN}/api/models", json=MODELS)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.FORM
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"url": f" {WAN}/ ", "api_key": "sk-test", "verify_ssl": True}
+    )
+    assert result["step_id"] == "model"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"model": "llama3.1:8b", "temperature": 0.7, "prompt": "x"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"]["url"] == WAN
+    assert result["options"]["model"] == "llama3.1:8b"
+    assert aioclient_mock.mock_calls[0][3]["Authorization"] == "Bearer sk-test"
+
+
+async def test_flow_errors(hass: HomeAssistant, aioclient_mock) -> None:
+    """Invalid URL, rejected key and HTML from a reverse proxy produce form errors."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    data = {"api_key": "sk", "verify_ssl": True}
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**data, "url": "chat.example.com"}
+    )
+    assert result["errors"] == {"url": "invalid_url"}
+
+    aioclient_mock.get(f"{LAN}/api/models", status=401)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**data, "url": LAN}
+    )
+    assert result["errors"] == {"base": "invalid_auth"}
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(
+        f"{WAN}/api/models", text="<html>login</html>", headers={"Content-Type": "text/html"}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**data, "url": WAN}
+    )
+    assert result["errors"] == {"base": "cannot_connect"}
+
+
+async def test_conversation_agent(hass: HomeAssistant, aioclient_mock) -> None:
+    """Agent is registered, sends history + system prompt and strips <think>."""
+    entry = _entry(WAN)
+    entry.add_to_hass(hass)
+    aioclient_mock.get(f"{WAN}/health", json={"status": True})
+    aioclient_mock.post(
+        f"{WAN}/api/chat/completions",
+        json={"choices": [{"message": {"content": "<think>hmm</think>Hallo!"}}]},
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    agent_id = "conversation.openwebui_https_chat_example_com_owui"
+    assert hass.states.get(agent_id) is not None
+    assert hass.states.get("binary_sensor.openwebui_https_chat_example_com_owui_connectivity").state == "on"
+
+    result = await conversation.async_converse(
+        hass, "Hi", None, Context(), language="de", agent_id=agent_id
+    )
+    assert result.response.speech["plain"]["speech"] == "Hallo!"
+    result2 = await conversation.async_converse(
+        hass, "Und?", result.conversation_id, Context(), language="de", agent_id=agent_id
+    )
+    sent = aioclient_mock.mock_calls[-1][2]
+    assert [m["role"] for m in sent["messages"]] == ["system", "user", "assistant", "user"]
+    assert sent["model"] == "llama3.1:8b"
+    assert result2.conversation_id == result.conversation_id
+
+
+async def test_conversation_unreachable(hass: HomeAssistant, aioclient_mock) -> None:
+    """Unreachable host yields a spoken error instead of an exception."""
+    entry = _entry()
+    entry.add_to_hass(hass)
+    aioclient_mock.get(f"{LAN}/health", status=502)
+    aioclient_mock.post(f"{LAN}/api/chat/completions", status=502)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    result = await conversation.async_converse(
+        hass, "Hi", None, Context(), language="de",
+        agent_id="conversation.openwebui_http_192_168_1_10_3000",
+    )
+    assert result.response.response_type.value == "error"
+    assert "nicht erreichbar" in result.response.speech["plain"]["speech"]
+
+
+async def test_migrate_v1(hass: HomeAssistant, aioclient_mock) -> None:
+    """Old host/port/protocol entries are migrated to a URL."""
+    entry = MockConfigEntry(
+        domain=DOMAIN, version=1,
+        data={"host": "owui.local", "port": 8080, "protocol": "https", "api_key": "k", "model": "m"},
+    )
+    entry.add_to_hass(hass)
+    aioclient_mock.get("https://owui.local:8080/health", json={"status": True})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.version == 2
+    assert entry.data["url"] == "https://owui.local:8080"
+    assert entry.options["model"] == "m"

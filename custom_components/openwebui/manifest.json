@@ -1,12 +1,13 @@
 {
   "domain": "openwebui",
-  "name": "OpenWebUI Voice Assistant",
-  "version": "0.1.0",
+  "name": "OpenWebUI",
+  "version": "2.0.0",
+  "codeowners": [],
   "config_flow": true,
-  "documentation": "https://github.com/yourusername/ha-openwebui",
-  "issue_tracker": "https://github.com/yourusername/ha-openwebui/issues",
-  "dependencies": [],
-  "codeowners": ["@yourusername"],
-  "requirements": ["requests>=2.25.0"],
-  "iot_class": "local_polling"
+  "dependencies": ["conversation"],
+  "documentation": "https://github.com/yourusername/ha-owui-extension",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/yourusername/ha-owui-extension/issues",
+  "requirements": []
 }
