@@ -18,12 +18,14 @@
       "model": {
         "title": "Modell-Einstellungen",
         "data": {
+          "name": "Name",
           "model": "Modell",
           "temperature": "Temperatur",
           "prompt": "System-Prompt",
           "llm_hass_api": "Home Assistant steuern"
         },
         "data_description": {
+          "name": "Name des Agenten in Home Assistant; daraus werden die Entitäts-IDs gebildet. Um mehrere Modelle einer Instanz zu nutzen, die Instanz je Modell einmal mit eigenem Namen hinzufügen.",
           "model": "Modell bzw. OpenWebUI-Workspace-Modell, das die Anfragen beantwortet.",
           "prompt": "Anweisungen, die zu Beginn jeder Unterhaltung an das Modell gehen.",
           "llm_hass_api": "Das Modell sieht die für Assist freigegebenen Entitäten und kann sie steuern. Das Modell muss Tool-Calling unterstützen."
@@ -48,10 +50,10 @@
       "cannot_connect": "Keine Verbindung. URL, Port, Firewall/Reverse Proxy prüfen und ob der Host von Home Assistant aus erreichbar ist.",
       "invalid_auth": "API-Schlüssel wurde abgelehnt.",
       "ssl_error": "SSL-Zertifikat konnte nicht geprüft werden. Gültiges Zertifikat verwenden oder Prüfung deaktivieren.",
-      "unknown": "Unerwarteter Fehler, siehe Log."
+      "unknown": "Unerwarteter Fehler, siehe Log.",
+      "name_exists": "Dieser Name wird bereits von einem anderen OpenWebUI-Eintrag verwendet."
     },
     "abort": {
-      "already_configured": "Diese OpenWebUI-Instanz ist bereits eingerichtet.",
       "reconfigure_successful": "Verbindung aktualisiert."
     }
   },

@@ -18,12 +18,14 @@
       "model": {
         "title": "Model settings",
         "data": {
+          "name": "Name",
           "model": "Model",
           "temperature": "Temperature",
           "prompt": "System prompt",
           "llm_hass_api": "Control Home Assistant"
         },
         "data_description": {
+          "name": "Name of the agent in Home Assistant; the entity IDs are derived from it. To use several models of one instance, add the instance once per model with different names.",
           "model": "Model or OpenWebUI workspace model to answer requests.",
           "prompt": "Instructions sent to the model at the start of every conversation.",
           "llm_hass_api": "Lets the model see the entities exposed to Assist and control them. The model must support tool calling."
@@ -48,10 +50,10 @@
       "cannot_connect": "Cannot connect. Check URL, port, firewall/reverse proxy and that the host is reachable from Home Assistant.",
       "invalid_auth": "API key rejected.",
       "ssl_error": "SSL certificate could not be verified. Use a valid certificate or disable verification.",
-      "unknown": "Unexpected error, see log."
+      "unknown": "Unexpected error, see log.",
+      "name_exists": "This name is already used by another OpenWebUI entry."
     },
     "abort": {
-      "already_configured": "This OpenWebUI instance is already configured.",
       "reconfigure_successful": "Connection updated."
     }
   },

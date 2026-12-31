@@ -8,7 +8,13 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult, OptionsFlow
-from homeassistant.const import CONF_API_KEY, CONF_LLM_HASS_API, CONF_URL, CONF_VERIFY_SSL
+from homeassistant.const import (
+    CONF_API_KEY,
+    CONF_LLM_HASS_API,
+    CONF_NAME,
+    CONF_URL,
+    CONF_VERIFY_SSL,
+)
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import llm
 from homeassistant.helpers.selector import (
@@ -37,6 +43,10 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _default_title(url: str) -> str:
+    return f"OpenWebUI ({url})"
 
 
 def _connection_schema(defaults: dict[str, Any]) -> vol.Schema:
@@ -155,7 +165,6 @@ class OpenWebUIConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             if (data := await self._async_validate(user_input, errors)) is not None:
-                self._async_abort_entries_match({CONF_URL: data[CONF_URL]})
                 self._data = data
                 return await self.async_step_model()
         return self.async_show_form(
@@ -164,20 +173,41 @@ class OpenWebUIConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
+    def _suggest_name(self) -> str:
+        """Return a name not used by another entry (a host can be added several times)."""
+        used = {entry.title for entry in self._async_current_entries()}
+        name = base = _default_title(self._data[CONF_URL])
+        number = 2
+        while name in used:
+            name = f"{base} {number}"
+            number += 1
+        return name
+
     async def async_step_model(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Step 2: choose model and behaviour."""
+        """Step 2: choose name, model and behaviour."""
+        errors: dict[str, str] = {}
+        defaults: dict[str, Any] = {CONF_LLM_HASS_API: [llm.LLM_API_ASSIST]}
         if user_input is not None:
-            return self.async_create_entry(
-                title=f"OpenWebUI ({self._data[CONF_URL]})",
-                data=self._data,
-                options=user_input,
-            )
+            options = dict(user_input)
+            name = options.pop(CONF_NAME).strip() or self._suggest_name()
+            if all(entry.title != name for entry in self._async_current_entries()):
+                return self.async_create_entry(title=name, data=self._data, options=options)
+            errors[CONF_NAME] = "name_exists"
+            defaults = user_input
+        schema = _options_schema(self.hass, self._models, defaults)
         return self.async_show_form(
-            step_id="model", data_schema=_options_schema(
-                self.hass, self._models, {CONF_LLM_HASS_API: [llm.LLM_API_ASSIST]}
+            step_id="model",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_NAME, default=defaults.get(CONF_NAME) or self._suggest_name()
+                    ): TextSelector(),
+                    **schema.schema,
+                }
             ),
+            errors=errors,
         )
 
     async def async_step_reconfigure(
@@ -188,9 +218,11 @@ class OpenWebUIConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             if (data := await self._async_validate(user_input, errors)) is not None:
-                return self.async_update_reload_and_abort(
-                    entry, title=f"OpenWebUI ({data[CONF_URL]})", data=data
-                )
+                # Keep names chosen by the user, only follow the URL for the default name.
+                title = entry.title
+                if title == _default_title(entry.data[CONF_URL]):
+                    title = _default_title(data[CONF_URL])
+                return self.async_update_reload_and_abort(entry, title=title, data=data)
         return self.async_show_form(
             step_id="reconfigure",
             data_schema=_connection_schema(user_input or dict(entry.data)),

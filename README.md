@@ -21,9 +21,15 @@ Configuration is UI-only; remove any `openwebui:` entry from `configuration.yaml
 | API key | Open WebUI → Settings → Account → API keys. |
 | Verify SSL certificate | Keep enabled for public hosts. Disable only for LAN hosts with a self-signed certificate. |
 
-**Step 2 – Model**: model (loaded from the instance), temperature, system prompt and
+**Step 2 – Model**: name of the agent (the entity IDs are derived from it), model (loaded from the instance), temperature, system prompt and
 **Control Home Assistant** (see below).
-These can be changed later via **Configure**; URL and API key via **Reconfigure**.
+Model settings can be changed later via **Configure**; URL and API key via **Reconfigure**.
+
+### Several models from one instance
+
+Add the integration once per model with the same URL and a different name, e.g. "Llama" and
+"Qwen". Each entry is its own conversation agent with its own model, prompt and settings.
+URL and API key are stored per entry, so change them in each entry if they change.
 
 ### Open WebUI on the internet
 
@@ -57,8 +63,8 @@ the results are sent back until the model answers.
 
 ## Entities
 
-- `conversation.openwebui_…` – the conversation agent
-- `binary_sensor.openwebui_…_connectivity` – whether the instance is reachable (`/health`, every 60 s)
+- `conversation.<name>` – the conversation agent
+- `binary_sensor.<name>_connectivity` – whether the instance is reachable (`/health`, every 60 s)
 
 ## Development
 

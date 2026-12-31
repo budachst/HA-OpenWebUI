@@ -49,6 +49,73 @@ async def test_flow_internet_host(hass: HomeAssistant, aioclient_mock) -> None:
     assert aioclient_mock.mock_calls[0][3]["Authorization"] == "Bearer sk-test"
 
 
+async def test_flow_same_host_twice(hass: HomeAssistant, aioclient_mock) -> None:
+    """One host can be added per model; names must differ and define the entity IDs."""
+    _entry(LAN).add_to_hass(hass)
+    aioclient_mock.get(f"{LAN}/api/models", json=MODELS)
+    aioclient_mock.get(f"{LAN}/health", json={"status": True})
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"url": LAN, "api_key": "sk-test", "verify_ssl": True}
+    )
+    assert result["step_id"] == "model"
+    assert result["data_schema"]({})["name"] == f"OpenWebUI ({LAN}) 2"
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": f"OpenWebUI ({LAN})", "model": "qwen", "temperature": 0.1}
+    )
+    assert result["errors"] == {"name": "name_exists"}
+    # The input is kept when the form is shown again.
+    assert result["data_schema"]({})["model"] == "qwen"
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": " Qwen ", "model": "qwen", "temperature": 0.1}
+    )
+    await hass.async_block_till_done()
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Qwen"
+    assert result["options"]["model"] == "qwen"
+    assert "name" not in result["options"]
+    assert hass.states.get("conversation.qwen") is not None
+    assert hass.states.get("conversation.openwebui_http_192_168_1_10_3000") is not None
+
+    # Each agent uses its own model.
+    aioclient_mock.post(
+        f"{LAN}/api/chat/completions", json={"choices": [{"message": {"content": "Hi"}}]}
+    )
+    for agent_id, model in (
+        ("conversation.qwen", "qwen"),
+        ("conversation.openwebui_http_192_168_1_10_3000", "llama3.1:8b"),
+    ):
+        await conversation.async_converse(
+            hass, "Hi", None, Context(), language="de", agent_id=agent_id
+        )
+        assert aioclient_mock.mock_calls[-1][2]["model"] == model
+
+
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [("Qwen", "Qwen"), (f"OpenWebUI ({LAN})", f"OpenWebUI ({WAN})")],
+)
+async def test_reconfigure_title(hass: HomeAssistant, aioclient_mock, title, expected) -> None:
+    """Changing the URL keeps a custom name and updates the default name."""
+    entry = _entry(LAN)
+    entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(entry, title=title)
+    aioclient_mock.get(f"{WAN}/api/models", json=MODELS)
+    aioclient_mock.get(f"{WAN}/health", json={"status": True})
+    result = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"url": WAN, "api_key": "sk-test", "verify_ssl": True}
+    )
+    await hass.async_block_till_done()
+    assert result["reason"] == "reconfigure_successful"
+    assert entry.data["url"] == WAN
+    assert entry.title == expected
+
+
 async def test_flow_errors(hass: HomeAssistant, aioclient_mock) -> None:
     """Invalid URL, rejected key and HTML from a reverse proxy produce form errors."""
     result = await hass.config_entries.flow.async_init(
