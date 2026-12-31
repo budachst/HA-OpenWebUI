@@ -5,12 +5,12 @@ from homeassistant.components import conversation
 from homeassistant.core import Context, HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
-from homeassistant.helpers import llm
+from homeassistant.helpers import intent, llm
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMockResponse
 
-from custom_components.openwebui.const import DOMAIN
+from custom_components.openwebui.const import DOMAIN, MAX_TOOL_ITERATIONS
 
 LAN = "http://192.168.1.10:3000"
 WAN = "https://chat.example.com/owui"
@@ -187,6 +187,30 @@ async def test_control_home_assistant(hass: HomeAssistant, aioclient_mock) -> No
     assert [m["role"] for m in second["messages"]][-3:] == ["user", "assistant", "tool"]
     assert second["messages"][-2]["tool_calls"][0]["id"] == "call_1"
     assert second["messages"][-1]["tool_call_id"] == "call_1"
+
+
+async def test_tool_loop_limit(hass: HomeAssistant, aioclient_mock) -> None:
+    """A model that never stops calling tools yields a clear spoken error."""
+    assert await async_setup_component(hass, "intent", {})
+    entry = _entry(LAN, llm_hass_api=["assist"])
+    entry.add_to_hass(hass)
+    aioclient_mock.get(f"{LAN}/health", json={"status": True})
+    call = {"type": "function", "function": {"name": "HassTurnOn", "arguments": "{}"}}
+    aioclient_mock.post(
+        f"{LAN}/api/chat/completions",
+        json={"choices": [{"message": {"content": "", "tool_calls": [call]}}]},
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    result = await conversation.async_converse(
+        hass, "Licht an", None, Context(), language="de",
+        agent_id="conversation.openwebui_http_192_168_1_10_3000",
+    )
+    assert result.response.response_type is intent.IntentResponseType.ERROR
+    assert "zu vielen Schritten" in result.response.speech["plain"]["speech"]
+    chats = [c for c in aioclient_mock.mock_calls if c[0].upper() == "POST"]
+    assert len(chats) == MAX_TOOL_ITERATIONS
 
 
 async def test_no_tools_without_llm_api(hass: HomeAssistant, aioclient_mock) -> None:

@@ -238,7 +238,13 @@ class OpenWebUIConversationEntity(conversation.ConversationEntity):
                 )
             except OpenWebUIError as err:
                 _LOGGER.error("OpenWebUI request failed: %s", err)
-                return self._error_result(user_input, chat_log, err)
+                return self._error_result(
+                    user_input,
+                    chat_log,
+                    "Der API-Schlüssel für OpenWebUI wurde abgelehnt."
+                    if isinstance(err, InvalidAuth)
+                    else "OpenWebUI ist gerade nicht erreichbar.",
+                )
 
             tool_calls = [
                 llm.ToolInput(
@@ -267,6 +273,18 @@ class OpenWebUIConversationEntity(conversation.ConversationEntity):
 
             if not chat_log.unresponded_tool_results:
                 break
+        else:
+            # The last tool results were never answered, so there is nothing to read out.
+            _LOGGER.warning(
+                "Model still requested tools after %d round trips, giving up",
+                MAX_TOOL_ITERATIONS,
+            )
+            return self._error_result(
+                user_input,
+                chat_log,
+                "Die Anfrage wurde nach zu vielen Schritten abgebrochen. "
+                "Einzelne Aktionen wurden möglicherweise bereits ausgeführt.",
+            )
 
         return conversation.async_get_result_from_chat_log(user_input, chat_log)
 
@@ -274,13 +292,8 @@ class OpenWebUIConversationEntity(conversation.ConversationEntity):
     def _error_result(
         user_input: conversation.ConversationInput,
         chat_log: conversation.ChatLog,
-        err: OpenWebUIError,
+        message: str,
     ) -> conversation.ConversationResult:
-        message = (
-            "Der API-Schlüssel für OpenWebUI wurde abgelehnt."
-            if isinstance(err, InvalidAuth)
-            else "OpenWebUI ist gerade nicht erreichbar."
-        )
         response = intent.IntentResponse(language=user_input.language)
         response.async_set_error(intent.IntentResponseErrorCode.UNKNOWN, message)
         return conversation.ConversationResult(
