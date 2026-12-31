@@ -265,13 +265,18 @@ async def test_control_home_assistant(hass: HomeAssistant, aioclient_mock) -> No
     async def chat(method, url, data):
         requests.append(data)
         if len(requests) == 1:
+            # Newer Home Assistant versions prefix the tool names, e.g. "intent__HassTurnOn".
+            turn_on_tool = next(
+                t["function"]["name"] for t in data["tools"]
+                if t["function"]["name"].split("__")[-1] == "HassTurnOn"
+            )
             message = {
                 "role": "assistant",
                 "content": None,
                 "tool_calls": [{
                     "id": "call_1",
                     "type": "function",
-                    "function": {"name": "HassTurnOn", "arguments": '{"name": "Wohnzimmer Licht", "area": ""}'},
+                    "function": {"name": turn_on_tool, "arguments": '{"name": "Wohnzimmer Licht", "area": ""}'},
                 }],
             }
         else:
@@ -289,7 +294,7 @@ async def test_control_home_assistant(hass: HomeAssistant, aioclient_mock) -> No
     assert result.response.speech["plain"]["speech"] == "Das Licht im Wohnzimmer ist an."
 
     first, second = requests
-    tool_names = {t["function"]["name"] for t in first["tools"]}
+    tool_names = {t["function"]["name"].split("__")[-1] for t in first["tools"]}
     assert {"HassTurnOn", "HassTurnOff"} <= tool_names
     assert first["messages"][0]["role"] == "system"
     assert "Sei kurz." in first["messages"][0]["content"]
@@ -350,7 +355,10 @@ def test_clean_schema_removes_unsupported() -> None:
     """Unconvertible parts are dropped, required keys follow the properties."""
     from custom_components.openwebui import conversation as conv
 
-    unsupported = conv._UNSUPPORTED or object()
+    class _Unsupported:  # same class name as the markers of voluptuous_openapi and probatio
+        pass
+
+    unsupported = conv._UNSUPPORTED or _Unsupported()
     schema = {
         "type": "object",
         "properties": {"name": {"type": "string"}, "weird": unsupported},
@@ -393,7 +401,7 @@ def test_format_tool_skips_unconvertible(monkeypatch) -> None:
 
 def test_format_tool_probatio() -> None:
     """Home Assistant >= 2026.11 tools (probatio schemas) are converted."""
-    import probatio
+    probatio = pytest.importorskip("probatio")
 
     from custom_components.openwebui import conversation as conv
 

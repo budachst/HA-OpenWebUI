@@ -1,0 +1,21 @@
+name: Release
+
+# HACS offers GitHub releases as versions, so every version tag becomes one.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that tag and manifest version match
+        run: test "$GITHUB_REF_NAME" = "v$(jq -r .version custom_components/openwebui/manifest.json)"
+      - name: Create release
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

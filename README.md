@@ -5,6 +5,15 @@ Assist pipelines (text and voice). Open WebUI can run in your local network or o
 
 ## Installation
 
+### HACS
+
+1. **HACS → ⋮ → Custom repositories**: add `https://github.com/budachst/HA-OpenWebUI`
+   with type **Integration**.
+2. Search for **OpenWebUI** in HACS, download it and restart Home Assistant.
+3. **Settings → Devices & services → Add integration → OpenWebUI.**
+
+### Manual
+
 1. Copy `custom_components/openwebui` into the `custom_components` folder of your Home Assistant config.
 2. Restart Home Assistant.
 3. **Settings → Devices & services → Add integration → OpenWebUI.**
@@ -69,6 +78,14 @@ the results are sent back until the model answers.
 ## Development
 
 ```bash
-pip install pytest-homeassistant-custom-component
-pytest
+python3.14 -m venv .venv && . .venv/bin/activate
+tests/install.sh
+python -m pytest
 ```
+
+Pushing a tag like `v2.2.2` creates the GitHub release HACS offers as an update. The tag must
+match `version` in `manifest.json`.
+
+## License
+
+[MIT](LICENSE)

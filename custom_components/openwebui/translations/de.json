@@ -10,7 +10,7 @@
           "verify_ssl": "SSL-Zertifikat prüfen"
         },
         "data_description": {
-          "url": "Basis-URL deiner OpenWebUI-Instanz inkl. Protokoll. Lokales Netz: z. B. http://192.168.1.10:3000. Internet: z. B. https://chat.example.com (Port nur angeben, wenn nicht 443; ein Pfad wie https://example.com/openwebui ist erlaubt).",
+          "url": "Basis-URL deiner OpenWebUI-Instanz inkl. Protokoll. Lokales Netz: z. B. {lan_url}. Internet: z. B. {public_url} (Port nur angeben, wenn nicht 443; ein Pfad wie {path_url} ist erlaubt).",
           "api_key": "Wird in OpenWebUI unter Einstellungen → Konto → API-Schlüssel erstellt.",
           "verify_ssl": "Für öffentliche HTTPS-Hosts aktiviert lassen. Nur für lokale Hosts mit selbstsigniertem Zertifikat deaktivieren."
         }
@@ -39,7 +39,7 @@
           "verify_ssl": "SSL-Zertifikat prüfen"
         },
         "data_description": {
-          "url": "Basis-URL deiner OpenWebUI-Instanz inkl. Protokoll. Lokales Netz: z. B. http://192.168.1.10:3000. Internet: z. B. https://chat.example.com (Port nur angeben, wenn nicht 443; ein Pfad wie https://example.com/openwebui ist erlaubt).",
+          "url": "Basis-URL deiner OpenWebUI-Instanz inkl. Protokoll. Lokales Netz: z. B. {lan_url}. Internet: z. B. {public_url} (Port nur angeben, wenn nicht 443; ein Pfad wie {path_url} ist erlaubt).",
           "api_key": "Wird in OpenWebUI unter Einstellungen → Konto → API-Schlüssel erstellt.",
           "verify_ssl": "Für öffentliche HTTPS-Hosts aktiviert lassen. Nur für lokale Hosts mit selbstsigniertem Zertifikat deaktivieren."
         }

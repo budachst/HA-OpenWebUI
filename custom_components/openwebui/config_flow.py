@@ -44,6 +44,13 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+# Translations must not contain URLs.
+URL_EXAMPLES = {
+    "lan_url": "http://192.168.1.10:3000",
+    "public_url": "https://chat.example.com",
+    "path_url": "https://example.com/openwebui",
+}
+
 
 def _default_title(url: str) -> str:
     return f"OpenWebUI ({url})"
@@ -171,6 +178,7 @@ class OpenWebUIConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=_connection_schema(user_input or {}),
             errors=errors,
+            description_placeholders=URL_EXAMPLES,
         )
 
     def _suggest_name(self) -> str:
@@ -227,6 +235,7 @@ class OpenWebUIConfigFlow(ConfigFlow, domain=DOMAIN):
             step_id="reconfigure",
             data_schema=_connection_schema(user_input or dict(entry.data)),
             errors=errors,
+            description_placeholders=URL_EXAMPLES,
         )
 
 
