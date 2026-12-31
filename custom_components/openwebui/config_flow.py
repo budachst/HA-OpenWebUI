@@ -30,10 +30,10 @@ from .const import (
     CONF_MODEL,
     CONF_PROMPT,
     CONF_TEMPERATURE,
-    DEFAULT_PROMPT,
     DEFAULT_TEMPERATURE,
     DEFAULT_VERIFY_SSL,
     DOMAIN,
+    default_prompt,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -87,7 +87,8 @@ def _options_schema(
                 NumberSelectorConfig(min=0, max=2, step=0.05, mode=NumberSelectorMode.SLIDER)
             ),
             vol.Optional(
-                CONF_PROMPT, default=defaults.get(CONF_PROMPT, DEFAULT_PROMPT)
+                CONF_PROMPT,
+                default=defaults.get(CONF_PROMPT, default_prompt(hass.config.language)),
             ): TextSelector(TextSelectorConfig(multiline=True)),
             vol.Optional(
                 CONF_LLM_HASS_API,

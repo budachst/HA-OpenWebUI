@@ -15,10 +15,10 @@ from .const import (
     CONF_MODEL,
     CONF_PROMPT,
     CONF_TEMPERATURE,
-    DEFAULT_PROMPT,
     DEFAULT_TEMPERATURE,
     DEFAULT_VERIFY_SSL,
     DOMAIN,
+    default_prompt,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -73,7 +73,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             options={
                 CONF_MODEL: old.get(CONF_MODEL, ""),
                 CONF_TEMPERATURE: old.get(CONF_TEMPERATURE, DEFAULT_TEMPERATURE),
-                CONF_PROMPT: DEFAULT_PROMPT,
+                CONF_PROMPT: default_prompt(hass.config.language),
                 **entry.options,
             },
             version=2,

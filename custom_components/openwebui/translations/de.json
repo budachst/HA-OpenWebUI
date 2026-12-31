@@ -79,5 +79,16 @@
         "name": "Verbindung"
       }
     }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "Der API-Schlüssel für OpenWebUI wurde abgelehnt."
+    },
+    "cannot_connect": {
+      "message": "OpenWebUI ist gerade nicht erreichbar."
+    },
+    "tool_limit": {
+      "message": "Die Anfrage wurde nach zu vielen Schritten abgebrochen. Einzelne Aktionen wurden möglicherweise bereits ausgeführt."
+    }
   }
 }

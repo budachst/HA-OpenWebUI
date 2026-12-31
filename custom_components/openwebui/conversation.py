@@ -19,7 +19,7 @@ except ImportError:  # pragma: no cover
 from homeassistant.components import conversation
 from homeassistant.const import CONF_LLM_HASS_API, CONF_URL, MATCH_ALL
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import intent, llm
+from homeassistant.helpers import intent, llm, translation
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.json import json_dumps
@@ -34,6 +34,7 @@ from .const import (
     DOMAIN,
     MAX_HISTORY_TURNS,
     MAX_TOOL_ITERATIONS,
+    base_language,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -238,12 +239,10 @@ class OpenWebUIConversationEntity(conversation.ConversationEntity):
                 )
             except OpenWebUIError as err:
                 _LOGGER.error("OpenWebUI request failed: %s", err)
-                return self._error_result(
+                return await self._async_error_result(
                     user_input,
                     chat_log,
-                    "Der API-Schlüssel für OpenWebUI wurde abgelehnt."
-                    if isinstance(err, InvalidAuth)
-                    else "OpenWebUI ist gerade nicht erreichbar.",
+                    "invalid_auth" if isinstance(err, InvalidAuth) else "cannot_connect",
                 )
 
             tool_calls = [
@@ -279,21 +278,21 @@ class OpenWebUIConversationEntity(conversation.ConversationEntity):
                 "Model still requested tools after %d round trips, giving up",
                 MAX_TOOL_ITERATIONS,
             )
-            return self._error_result(
-                user_input,
-                chat_log,
-                "Die Anfrage wurde nach zu vielen Schritten abgebrochen. "
-                "Einzelne Aktionen wurden möglicherweise bereits ausgeführt.",
-            )
+            return await self._async_error_result(user_input, chat_log, "tool_limit")
 
         return conversation.async_get_result_from_chat_log(user_input, chat_log)
 
-    @staticmethod
-    def _error_result(
+    async def _async_error_result(
+        self,
         user_input: conversation.ConversationInput,
         chat_log: conversation.ChatLog,
-        message: str,
+        key: str,
     ) -> conversation.ConversationResult:
+        """Return a spoken error in the language of the request (fallback: English)."""
+        translations = await translation.async_get_translations(
+            self.hass, base_language(user_input.language), "exceptions", {DOMAIN}
+        )
+        message = translations.get(f"component.{DOMAIN}.exceptions.{key}.message", key)
         response = intent.IntentResponse(language=user_input.language)
         response.async_set_error(intent.IntentResponseErrorCode.UNKNOWN, message)
         return conversation.ConversationResult(

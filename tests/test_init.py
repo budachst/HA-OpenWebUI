@@ -1,5 +1,7 @@
 """Tests for the OpenWebUI integration (config flow, conversation, migration)."""
 
+import pytest
+
 from homeassistant import config_entries
 from homeassistant.components import conversation
 from homeassistant.core import Context, HomeAssistant
@@ -10,7 +12,7 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMockResponse
 
-from custom_components.openwebui.const import DOMAIN, MAX_TOOL_ITERATIONS
+from custom_components.openwebui.const import DEFAULT_PROMPTS, DOMAIN, MAX_TOOL_ITERATIONS
 
 LAN = "http://192.168.1.10:3000"
 WAN = "https://chat.example.com/owui"
@@ -118,6 +120,52 @@ async def test_conversation_unreachable(hass: HomeAssistant, aioclient_mock) -> 
     )
     assert result.response.response_type.value == "error"
     assert "nicht erreichbar" in result.response.speech["plain"]["speech"]
+
+
+@pytest.mark.parametrize(
+    ("language", "status", "expected"),
+    [
+        ("de", 401, "Der API-Schlüssel für OpenWebUI wurde abgelehnt."),
+        ("de-CH", 500, "OpenWebUI ist gerade nicht erreichbar."),
+        ("en", 401, "The API key for OpenWebUI was rejected."),
+        ("en-GB", 500, "OpenWebUI is currently not reachable."),
+        ("fr", 500, "OpenWebUI is currently not reachable."),
+    ],
+)
+async def test_error_language(
+    hass: HomeAssistant, aioclient_mock, language, status, expected
+) -> None:
+    """Errors are spoken in the language of the request, falling back to English."""
+    entry = _entry(LAN)
+    entry.add_to_hass(hass)
+    aioclient_mock.get(f"{LAN}/health", json={"status": True})
+    aioclient_mock.post(f"{LAN}/api/chat/completions", status=status)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    result = await conversation.async_converse(
+        hass, "Hi", None, Context(), language=language,
+        agent_id="conversation.openwebui_http_192_168_1_10_3000",
+    )
+    assert result.response.speech["plain"]["speech"] == expected
+
+
+@pytest.mark.parametrize(
+    ("language", "expected"), [("de", "de"), ("de-CH", "de"), ("en", "en"), ("fr", "en")]
+)
+async def test_default_prompt_language(
+    hass: HomeAssistant, aioclient_mock, language, expected
+) -> None:
+    """The setup dialog suggests a prompt in the language of Home Assistant."""
+    hass.config.language = language
+    aioclient_mock.get(f"{LAN}/api/models", json=MODELS)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"url": LAN, "api_key": "sk", "verify_ssl": True}
+    )
+    defaults = result["data_schema"]({"model": "llama3.1:8b"})
+    assert defaults["prompt"] == DEFAULT_PROMPTS[expected]
 
 
 async def test_migrate_v1(hass: HomeAssistant, aioclient_mock) -> None:

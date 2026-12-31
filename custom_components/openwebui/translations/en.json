@@ -79,5 +79,16 @@
         "name": "Connectivity"
       }
     }
+  },
+  "exceptions": {
+    "invalid_auth": {
+      "message": "The API key for OpenWebUI was rejected."
+    },
+    "cannot_connect": {
+      "message": "OpenWebUI is currently not reachable."
+    },
+    "tool_limit": {
+      "message": "The request was stopped after too many steps. Some actions may already have been carried out."
+    }
   }
 }
