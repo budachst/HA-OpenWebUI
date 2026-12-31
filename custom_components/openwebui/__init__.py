@@ -1,4 +1,4 @@
-"""OpenWebUI conversation agent integration for Home Assistant."""
+"""Open WebUI conversation agent integration for Home Assistant."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def create_client(hass: HomeAssistant, data: dict) -> OpenWebUIClient:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: OpenWebUIConfigEntry) -> bool:
-    """Set up OpenWebUI from a config entry."""
+    """Set up Open WebUI from a config entry."""
     entry.runtime_data = create_client(hass, dict(entry.data))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
@@ -78,5 +78,5 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             },
             version=2,
         )
-        _LOGGER.info("Migrated OpenWebUI config entry to version 2 (%s)", url)
+        _LOGGER.info("Migrated Open WebUI config entry to version 2 (%s)", url)
     return True

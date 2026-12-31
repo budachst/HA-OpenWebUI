@@ -1,4 +1,4 @@
-"""Tests for the OpenWebUI integration (config flow, conversation, migration)."""
+"""Tests for the Open WebUI integration (config flow, conversation, migration)."""
 
 import pytest
 
@@ -23,7 +23,7 @@ def _entry(url=LAN, verify_ssl=True, **options):
     return MockConfigEntry(
         domain=DOMAIN,
         version=2,
-        title=f"OpenWebUI ({url})",
+        title=f"Open WebUI ({url})",
         data={"url": url, "api_key": "sk-test", "verify_ssl": verify_ssl},
         options={"model": "llama3.1:8b", "temperature": 0.5, "prompt": "Sei kurz.", **options},
     )
@@ -61,10 +61,10 @@ async def test_flow_same_host_twice(hass: HomeAssistant, aioclient_mock) -> None
         result["flow_id"], {"url": LAN, "api_key": "sk-test", "verify_ssl": True}
     )
     assert result["step_id"] == "model"
-    assert result["data_schema"]({})["name"] == f"OpenWebUI ({LAN}) 2"
+    assert result["data_schema"]({})["name"] == f"Open WebUI ({LAN}) 2"
 
     result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {"name": f"OpenWebUI ({LAN})", "model": "qwen", "temperature": 0.1}
+        result["flow_id"], {"name": f"Open WebUI ({LAN})", "model": "qwen", "temperature": 0.1}
     )
     assert result["errors"] == {"name": "name_exists"}
     # The input is kept when the form is shown again.
@@ -79,7 +79,7 @@ async def test_flow_same_host_twice(hass: HomeAssistant, aioclient_mock) -> None
     assert result["options"]["model"] == "qwen"
     assert "name" not in result["options"]
     assert hass.states.get("conversation.qwen") is not None
-    assert hass.states.get("conversation.openwebui_http_192_168_1_10_3000") is not None
+    assert hass.states.get("conversation.open_webui_http_192_168_1_10_3000") is not None
 
     # Each agent uses its own model.
     aioclient_mock.post(
@@ -87,7 +87,7 @@ async def test_flow_same_host_twice(hass: HomeAssistant, aioclient_mock) -> None
     )
     for agent_id, model in (
         ("conversation.qwen", "qwen"),
-        ("conversation.openwebui_http_192_168_1_10_3000", "llama3.1:8b"),
+        ("conversation.open_webui_http_192_168_1_10_3000", "llama3.1:8b"),
     ):
         await conversation.async_converse(
             hass, "Hi", None, Context(), language="de", agent_id=agent_id
@@ -97,7 +97,11 @@ async def test_flow_same_host_twice(hass: HomeAssistant, aioclient_mock) -> None
 
 @pytest.mark.parametrize(
     ("title", "expected"),
-    [("Qwen", "Qwen"), (f"OpenWebUI ({LAN})", f"OpenWebUI ({WAN})")],
+    [
+        ("Qwen", "Qwen"),
+        (f"Open WebUI ({LAN})", f"Open WebUI ({WAN})"),
+        (f"OpenWebUI ({LAN})", f"Open WebUI ({WAN})"),  # default name before 2.2.4
+    ],
 )
 async def test_reconfigure_title(hass: HomeAssistant, aioclient_mock, title, expected) -> None:
     """Changing the URL keeps a custom name and updates the default name."""
@@ -156,9 +160,9 @@ async def test_conversation_agent(hass: HomeAssistant, aioclient_mock) -> None:
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
 
-    agent_id = "conversation.openwebui_https_chat_example_com_owui"
+    agent_id = "conversation.open_webui_https_chat_example_com_owui"
     assert hass.states.get(agent_id) is not None
-    assert hass.states.get("binary_sensor.openwebui_https_chat_example_com_owui_connectivity").state == "on"
+    assert hass.states.get("binary_sensor.open_webui_https_chat_example_com_owui_connectivity").state == "on"
 
     result = await conversation.async_converse(
         hass, "Hi", None, Context(), language="de", agent_id=agent_id
@@ -183,7 +187,7 @@ async def test_conversation_unreachable(hass: HomeAssistant, aioclient_mock) -> 
     await hass.async_block_till_done()
     result = await conversation.async_converse(
         hass, "Hi", None, Context(), language="de",
-        agent_id="conversation.openwebui_http_192_168_1_10_3000",
+        agent_id="conversation.open_webui_http_192_168_1_10_3000",
     )
     assert result.response.response_type.value == "error"
     assert "nicht erreichbar" in result.response.speech["plain"]["speech"]
@@ -192,11 +196,11 @@ async def test_conversation_unreachable(hass: HomeAssistant, aioclient_mock) -> 
 @pytest.mark.parametrize(
     ("language", "status", "expected"),
     [
-        ("de", 401, "Der API-Schlüssel für OpenWebUI wurde abgelehnt."),
-        ("de-CH", 500, "OpenWebUI ist gerade nicht erreichbar."),
-        ("en", 401, "The API key for OpenWebUI was rejected."),
-        ("en-GB", 500, "OpenWebUI is currently not reachable."),
-        ("fr", 500, "OpenWebUI is currently not reachable."),
+        ("de", 401, "Der API-Schlüssel für Open WebUI wurde abgelehnt."),
+        ("de-CH", 500, "Open WebUI ist gerade nicht erreichbar."),
+        ("en", 401, "The API key for Open WebUI was rejected."),
+        ("en-GB", 500, "Open WebUI is currently not reachable."),
+        ("fr", 500, "Open WebUI is currently not reachable."),
     ],
 )
 async def test_error_language(
@@ -211,7 +215,7 @@ async def test_error_language(
     await hass.async_block_till_done()
     result = await conversation.async_converse(
         hass, "Hi", None, Context(), language=language,
-        agent_id="conversation.openwebui_http_192_168_1_10_3000",
+        agent_id="conversation.open_webui_http_192_168_1_10_3000",
     )
     assert result.response.speech["plain"]["speech"] == expected
 
@@ -289,7 +293,7 @@ async def test_control_home_assistant(hass: HomeAssistant, aioclient_mock) -> No
 
     result = await conversation.async_converse(
         hass, "Mach das Licht im Wohnzimmer an", None, Context(), language="de",
-        agent_id="conversation.openwebui_http_192_168_1_10_3000",
+        agent_id="conversation.open_webui_http_192_168_1_10_3000",
     )
     assert result.response.speech["plain"]["speech"] == "Das Licht im Wohnzimmer ist an."
 
@@ -325,7 +329,7 @@ async def test_tool_loop_limit(hass: HomeAssistant, aioclient_mock) -> None:
 
     result = await conversation.async_converse(
         hass, "Licht an", None, Context(), language="de",
-        agent_id="conversation.openwebui_http_192_168_1_10_3000",
+        agent_id="conversation.open_webui_http_192_168_1_10_3000",
     )
     assert result.response.response_type is intent.IntentResponseType.ERROR
     assert "zu vielen Schritten" in result.response.speech["plain"]["speech"]
@@ -346,7 +350,7 @@ async def test_no_tools_without_llm_api(hass: HomeAssistant, aioclient_mock) -> 
     await hass.async_block_till_done()
     await conversation.async_converse(
         hass, "Hi", None, Context(), language="de",
-        agent_id="conversation.openwebui_http_192_168_1_10_3000",
+        agent_id="conversation.open_webui_http_192_168_1_10_3000",
     )
     assert "tools" not in aioclient_mock.mock_calls[-1][2]
 

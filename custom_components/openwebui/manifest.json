@@ -1,6 +1,6 @@
 {
   "domain": "openwebui",
-  "name": "OpenWebUI",
+  "name": "Open WebUI",
   "codeowners": ["@budachst"],
   "config_flow": true,
   "dependencies": ["conversation"],
@@ -9,5 +9,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/budachst/HA-OpenWebUI/issues",
   "requirements": [],
-  "version": "2.2.3"
+  "version": "2.2.4"
 }

@@ -1,4 +1,4 @@
-"""Connectivity sensor for OpenWebUI."""
+"""Connectivity sensor for Open WebUI."""
 
 from __future__ import annotations
 
@@ -36,14 +36,14 @@ async def async_setup_entry(
         try:
             return await client.async_health()
         except OpenWebUIError as err:
-            _LOGGER.debug("OpenWebUI health check failed: %s", err)
+            _LOGGER.debug("Open WebUI health check failed: %s", err)
             return False
 
     coordinator = DataUpdateCoordinator(
         hass,
         _LOGGER,
         config_entry=entry,
-        name="OpenWebUI health",
+        name="Open WebUI health",
         update_method=_async_update,
         update_interval=SCAN_INTERVAL,
     )
@@ -52,7 +52,7 @@ async def async_setup_entry(
 
 
 class OpenWebUIConnectivitySensor(CoordinatorEntity[DataUpdateCoordinator[bool]], BinarySensorEntity):
-    """Shows whether OpenWebUI is reachable."""
+    """Shows whether Open WebUI is reachable."""
 
     _attr_has_entity_name = True
     _attr_translation_key = "connectivity"

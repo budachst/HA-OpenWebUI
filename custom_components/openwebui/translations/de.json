@@ -2,16 +2,16 @@
   "config": {
     "step": {
       "user": {
-        "title": "Mit OpenWebUI verbinden",
-        "description": "OpenWebUI kann im lokalen Netz oder im Internet laufen.",
+        "title": "Mit Open WebUI verbinden",
+        "description": "Open WebUI kann im lokalen Netz oder im Internet laufen.",
         "data": {
           "url": "URL",
           "api_key": "API-Schlüssel",
           "verify_ssl": "SSL-Zertifikat prüfen"
         },
         "data_description": {
-          "url": "Basis-URL deiner OpenWebUI-Instanz inkl. Protokoll. Lokales Netz: z. B. {lan_url}. Internet: z. B. {public_url} (Port nur angeben, wenn nicht 443; ein Pfad wie {path_url} ist erlaubt).",
-          "api_key": "Wird in OpenWebUI unter Einstellungen → Konto → API-Schlüssel erstellt.",
+          "url": "Basis-URL deiner Open-WebUI-Instanz inkl. Protokoll. Lokales Netz: z. B. {lan_url}. Internet: z. B. {public_url} (Port nur angeben, wenn nicht 443; ein Pfad wie {path_url} ist erlaubt).",
+          "api_key": "Wird in Open WebUI unter Einstellungen → Konto → API-Schlüssel erstellt.",
           "verify_ssl": "Für öffentliche HTTPS-Hosts aktiviert lassen. Nur für lokale Hosts mit selbstsigniertem Zertifikat deaktivieren."
         }
       },
@@ -26,7 +26,7 @@
         },
         "data_description": {
           "name": "Name des Agenten in Home Assistant; daraus werden die Entitäts-IDs gebildet. Um mehrere Modelle einer Instanz zu nutzen, die Instanz je Modell einmal mit eigenem Namen hinzufügen.",
-          "model": "Modell bzw. OpenWebUI-Workspace-Modell, das die Anfragen beantwortet.",
+          "model": "Modell bzw. Open-WebUI-Workspace-Modell, das die Anfragen beantwortet.",
           "prompt": "Anweisungen, die zu Beginn jeder Unterhaltung an das Modell gehen.",
           "llm_hass_api": "Das Modell sieht die für Assist freigegebenen Entitäten und kann sie steuern. Das Modell muss Tool-Calling unterstützen."
         }
@@ -39,8 +39,8 @@
           "verify_ssl": "SSL-Zertifikat prüfen"
         },
         "data_description": {
-          "url": "Basis-URL deiner OpenWebUI-Instanz inkl. Protokoll. Lokales Netz: z. B. {lan_url}. Internet: z. B. {public_url} (Port nur angeben, wenn nicht 443; ein Pfad wie {path_url} ist erlaubt).",
-          "api_key": "Wird in OpenWebUI unter Einstellungen → Konto → API-Schlüssel erstellt.",
+          "url": "Basis-URL deiner Open-WebUI-Instanz inkl. Protokoll. Lokales Netz: z. B. {lan_url}. Internet: z. B. {public_url} (Port nur angeben, wenn nicht 443; ein Pfad wie {path_url} ist erlaubt).",
+          "api_key": "Wird in Open WebUI unter Einstellungen → Konto → API-Schlüssel erstellt.",
           "verify_ssl": "Für öffentliche HTTPS-Hosts aktiviert lassen. Nur für lokale Hosts mit selbstsigniertem Zertifikat deaktivieren."
         }
       }
@@ -51,7 +51,7 @@
       "invalid_auth": "API-Schlüssel wurde abgelehnt.",
       "ssl_error": "SSL-Zertifikat konnte nicht geprüft werden. Gültiges Zertifikat verwenden oder Prüfung deaktivieren.",
       "unknown": "Unerwarteter Fehler, siehe Log.",
-      "name_exists": "Dieser Name wird bereits von einem anderen OpenWebUI-Eintrag verwendet."
+      "name_exists": "Dieser Name wird bereits von einem anderen Open-WebUI-Eintrag verwendet."
     },
     "abort": {
       "reconfigure_successful": "Verbindung aktualisiert."
@@ -68,7 +68,7 @@
           "llm_hass_api": "Home Assistant steuern"
         },
         "data_description": {
-          "model": "Modell bzw. OpenWebUI-Workspace-Modell, das die Anfragen beantwortet.",
+          "model": "Modell bzw. Open-WebUI-Workspace-Modell, das die Anfragen beantwortet.",
           "prompt": "Anweisungen, die zu Beginn jeder Unterhaltung an das Modell gehen.",
           "llm_hass_api": "Das Modell sieht die für Assist freigegebenen Entitäten und kann sie steuern. Das Modell muss Tool-Calling unterstützen."
         }
@@ -84,10 +84,10 @@
   },
   "exceptions": {
     "invalid_auth": {
-      "message": "Der API-Schlüssel für OpenWebUI wurde abgelehnt."
+      "message": "Der API-Schlüssel für Open WebUI wurde abgelehnt."
     },
     "cannot_connect": {
-      "message": "OpenWebUI ist gerade nicht erreichbar."
+      "message": "Open WebUI ist gerade nicht erreichbar."
     },
     "tool_limit": {
       "message": "Die Anfrage wurde nach zu vielen Schritten abgebrochen. Einzelne Aktionen wurden möglicherweise bereits ausgeführt."

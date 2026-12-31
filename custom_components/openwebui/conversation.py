@@ -1,4 +1,4 @@
-"""Conversation agent backed by OpenWebUI, optionally controlling Home Assistant."""
+"""Conversation agent backed by Open WebUI, optionally controlling Home Assistant."""
 
 from __future__ import annotations
 
@@ -177,7 +177,7 @@ def _trim_history(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 class OpenWebUIConversationEntity(conversation.ConversationEntity):
-    """OpenWebUI conversation agent, selectable in Assist pipelines."""
+    """Open WebUI conversation agent, selectable in Assist pipelines."""
 
     _attr_has_entity_name = True
     _attr_name = None
@@ -224,7 +224,7 @@ class OpenWebUIConversationEntity(conversation.ConversationEntity):
         for _ in range(MAX_TOOL_ITERATIONS):
             messages = _trim_history([_convert_content(c) for c in chat_log.content])
             _LOGGER.debug(
-                "Sending %d messages (%d chars) and %d tools (%d chars) to OpenWebUI",
+                "Sending %d messages (%d chars) and %d tools (%d chars) to Open WebUI",
                 len(messages),
                 sum(len(m.get("content") or "") for m in messages),
                 len(tools or ()),
@@ -238,7 +238,7 @@ class OpenWebUIConversationEntity(conversation.ConversationEntity):
                     tools=tools,
                 )
             except OpenWebUIError as err:
-                _LOGGER.error("OpenWebUI request failed: %s", err)
+                _LOGGER.error("Open WebUI request failed: %s", err)
                 return await self._async_error_result(
                     user_input,
                     chat_log,

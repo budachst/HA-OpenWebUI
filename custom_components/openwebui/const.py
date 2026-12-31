@@ -1,4 +1,4 @@
-"""Constants for the OpenWebUI integration."""
+"""Constants for the Open WebUI integration."""
 
 DOMAIN = "openwebui"
 

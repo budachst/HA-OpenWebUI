@@ -1,4 +1,4 @@
-"""Fixtures for OpenWebUI tests."""
+"""Fixtures for Open WebUI tests."""
 
 import pytest
 from homeassistant.setup import async_setup_component

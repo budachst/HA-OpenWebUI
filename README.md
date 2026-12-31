@@ -1,4 +1,4 @@
-# OpenWebUI Conversation Agent for Home Assistant
+# Open WebUI Conversation Agent for Home Assistant
 
 Uses an [Open WebUI](https://openwebui.com) instance as a conversation agent in Home Assistant's
 Assist pipelines (text and voice). Open WebUI can run in your local network or on the internet.
@@ -9,14 +9,14 @@ Assist pipelines (text and voice). Open WebUI can run in your local network or o
 
 1. **HACS → ⋮ → Custom repositories**: add `https://github.com/budachst/HA-OpenWebUI`
    with type **Integration**.
-2. Search for **OpenWebUI** in HACS, download it and restart Home Assistant.
-3. **Settings → Devices & services → Add integration → OpenWebUI.**
+2. Search for **Open WebUI** in HACS, download it and restart Home Assistant.
+3. **Settings → Devices & services → Add integration → Open WebUI.**
 
 ### Manual
 
 1. Copy `custom_components/openwebui` into the `custom_components` folder of your Home Assistant config.
 2. Restart Home Assistant.
-3. **Settings → Devices & services → Add integration → OpenWebUI.**
+3. **Settings → Devices & services → Add integration → Open WebUI.**
 
 Configuration is UI-only; remove any `openwebui:` entry from `configuration.yaml`.
 
@@ -50,7 +50,7 @@ URL and API key are stored per entry, so change them in each entry if they chang
 
 ## Use as voice assistant
 
-**Settings → Voice assistants →** add or edit an assistant and select **OpenWebUI** as
+**Settings → Voice assistants →** add or edit an assistant and select **Open WebUI** as
 *Conversation agent*, plus speech-to-text and text-to-speech engines of your choice.
 Enable **Prefer handling commands locally** so device commands ("turn on the kitchen light")
 are handled by Home Assistant and everything else goes to Open WebUI.

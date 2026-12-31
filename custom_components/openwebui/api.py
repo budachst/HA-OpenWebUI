@@ -1,4 +1,4 @@
-"""Minimal async client for the OpenWebUI API.
+"""Minimal async client for the Open WebUI API.
 
 Works for instances in the local network (e.g. http://192.168.1.10:3000) as well as
 instances on the internet behind a reverse proxy (e.g. https://chat.example.com or
@@ -44,7 +44,7 @@ def normalize_url(raw: str) -> str:
 
 
 class OpenWebUIClient:
-    """OpenWebUI API client."""
+    """Open WebUI API client."""
 
     def __init__(self, session: aiohttp.ClientSession, base_url: str, api_key: str) -> None:
         self._session = session

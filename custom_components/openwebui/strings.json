@@ -2,16 +2,16 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connect to OpenWebUI",
-        "description": "OpenWebUI can run in your local network or on the internet.",
+        "title": "Connect to Open WebUI",
+        "description": "Open WebUI can run in your local network or on the internet.",
         "data": {
           "url": "URL",
           "api_key": "API key",
           "verify_ssl": "Verify SSL certificate"
         },
         "data_description": {
-          "url": "Base URL of your OpenWebUI instance, including protocol. Local network: e.g. {lan_url}. Internet: e.g. {public_url} (port only if not 443; a path prefix such as {path_url} is allowed).",
-          "api_key": "Create it in OpenWebUI under Settings → Account → API keys.",
+          "url": "Base URL of your Open WebUI instance, including protocol. Local network: e.g. {lan_url}. Internet: e.g. {public_url} (port only if not 443; a path prefix such as {path_url} is allowed).",
+          "api_key": "Create it in Open WebUI under Settings → Account → API keys.",
           "verify_ssl": "Leave enabled for public HTTPS hosts. Disable only for local hosts with a self-signed certificate."
         }
       },
@@ -26,7 +26,7 @@
         },
         "data_description": {
           "name": "Name of the agent in Home Assistant; the entity IDs are derived from it. To use several models of one instance, add the instance once per model with different names.",
-          "model": "Model or OpenWebUI workspace model to answer requests.",
+          "model": "Model or Open WebUI workspace model to answer requests.",
           "prompt": "Instructions sent to the model at the start of every conversation.",
           "llm_hass_api": "Lets the model see the entities exposed to Assist and control them. The model must support tool calling."
         }
@@ -39,8 +39,8 @@
           "verify_ssl": "Verify SSL certificate"
         },
         "data_description": {
-          "url": "Base URL of your OpenWebUI instance, including protocol. Local network: e.g. {lan_url}. Internet: e.g. {public_url} (port only if not 443; a path prefix such as {path_url} is allowed).",
-          "api_key": "Create it in OpenWebUI under Settings → Account → API keys.",
+          "url": "Base URL of your Open WebUI instance, including protocol. Local network: e.g. {lan_url}. Internet: e.g. {public_url} (port only if not 443; a path prefix such as {path_url} is allowed).",
+          "api_key": "Create it in Open WebUI under Settings → Account → API keys.",
           "verify_ssl": "Leave enabled for public HTTPS hosts. Disable only for local hosts with a self-signed certificate."
         }
       }
@@ -51,7 +51,7 @@
       "invalid_auth": "API key rejected.",
       "ssl_error": "SSL certificate could not be verified. Use a valid certificate or disable verification.",
       "unknown": "Unexpected error, see log.",
-      "name_exists": "This name is already used by another OpenWebUI entry."
+      "name_exists": "This name is already used by another Open WebUI entry."
     },
     "abort": {
       "reconfigure_successful": "Connection updated."
@@ -68,7 +68,7 @@
           "llm_hass_api": "Control Home Assistant"
         },
         "data_description": {
-          "model": "Model or OpenWebUI workspace model to answer requests.",
+          "model": "Model or Open WebUI workspace model to answer requests.",
           "prompt": "Instructions sent to the model at the start of every conversation.",
           "llm_hass_api": "Lets the model see the entities exposed to Assist and control them. The model must support tool calling."
         }
@@ -84,10 +84,10 @@
   },
   "exceptions": {
     "invalid_auth": {
-      "message": "The API key for OpenWebUI was rejected."
+      "message": "The API key for Open WebUI was rejected."
     },
     "cannot_connect": {
-      "message": "OpenWebUI is currently not reachable."
+      "message": "Open WebUI is currently not reachable."
     },
     "tool_limit": {
       "message": "The request was stopped after too many steps. Some actions may already have been carried out."

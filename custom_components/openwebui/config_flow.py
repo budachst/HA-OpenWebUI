@@ -1,4 +1,4 @@
-"""Config flow for the OpenWebUI integration."""
+"""Config flow for the Open WebUI integration."""
 
 from __future__ import annotations
 
@@ -53,7 +53,12 @@ URL_EXAMPLES = {
 
 
 def _default_title(url: str) -> str:
-    return f"OpenWebUI ({url})"
+    return f"Open WebUI ({url})"
+
+
+def _current_title(title: str) -> str:
+    """Return a title with the spelling used for default names before 2.2.4 updated."""
+    return title.replace("OpenWebUI (", "Open WebUI (", 1)
 
 
 def _connection_schema(defaults: dict[str, Any]) -> vol.Schema:
@@ -124,7 +129,7 @@ def _options_schema(
 
 
 class OpenWebUIConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for OpenWebUI."""
+    """Handle a config flow for Open WebUI."""
 
     VERSION = 2
 
@@ -154,12 +159,12 @@ class OpenWebUIConfigFlow(ConfigFlow, domain=DOMAIN):
         except SSLError:
             errors["base"] = "ssl_error"
         except CannotConnect as err:
-            _LOGGER.warning("Cannot connect to OpenWebUI at %s: %s", url, err)
+            _LOGGER.warning("Cannot connect to Open WebUI at %s: %s", url, err)
             errors["base"] = "cannot_connect"
         except OpenWebUIError:
             errors["base"] = "unknown"
         except Exception:  # noqa: BLE001
-            _LOGGER.exception("Unexpected error validating OpenWebUI")
+            _LOGGER.exception("Unexpected error validating Open WebUI")
             errors["base"] = "unknown"
         else:
             return data
@@ -183,7 +188,7 @@ class OpenWebUIConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def _suggest_name(self) -> str:
         """Return a name not used by another entry (a host can be added several times)."""
-        used = {entry.title for entry in self._async_current_entries()}
+        used = {_current_title(entry.title) for entry in self._async_current_entries()}
         name = base = _default_title(self._data[CONF_URL])
         number = 2
         while name in used:
@@ -228,7 +233,7 @@ class OpenWebUIConfigFlow(ConfigFlow, domain=DOMAIN):
             if (data := await self._async_validate(user_input, errors)) is not None:
                 # Keep names chosen by the user, only follow the URL for the default name.
                 title = entry.title
-                if title == _default_title(entry.data[CONF_URL]):
+                if _current_title(title) == _default_title(entry.data[CONF_URL]):
                     title = _default_title(data[CONF_URL])
                 return self.async_update_reload_and_abort(entry, title=title, data=data)
         return self.async_show_form(
@@ -254,7 +259,7 @@ class OpenWebUIOptionsFlow(OptionsFlow):
                 self.hass, dict(self.config_entry.data)
             ).async_get_models()
         except OpenWebUIError as err:
-            _LOGGER.warning("Could not load model list from OpenWebUI: %s", err)
+            _LOGGER.warning("Could not load model list from Open WebUI: %s", err)
 
         return self.async_show_form(
             step_id="init",
