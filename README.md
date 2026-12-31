@@ -88,4 +88,5 @@ match `version` in `manifest.json`.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The icon in `custom_components/openwebui/brand` is the logo of
+[Open WebUI](https://openwebui.com), belongs to its owners and is not covered by this license.

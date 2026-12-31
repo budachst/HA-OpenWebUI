@@ -42,5 +42,4 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          ignore: brands # no icon of our own yet
           comment: false
