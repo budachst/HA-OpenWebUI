@@ -1,13 +1,12 @@
 {
   "domain": "openwebui",
   "name": "OpenWebUI",
-  "version": "2.1.3",
+  "version": "2.1.4",
   "codeowners": [],
   "config_flow": true,
   "dependencies": ["conversation"],
-  "documentation": "https://github.com/yourusername/ha-owui-extension",
+  "documentation": "https://stash.jvm.de/projects/IT-SAAS-APIS/repos/ha-owui-extension/browse",
   "integration_type": "service",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/yourusername/ha-owui-extension/issues",
   "requirements": []
 }
